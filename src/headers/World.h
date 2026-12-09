@@ -4,7 +4,6 @@
 #include <vector>
 #include <cstddef>
 
-
 #include "Entity.h"
 #include "EntityState.h"
 
@@ -12,13 +11,7 @@ class World {
 public:
     World(int width, int height, std::vector<Entity> entities);
 
-    //Returning reference
     const std::vector<Entity>& entities() const;
-
-    // Returning value
-    int width() const;
-
-    int height() const;
 
     void step_forward();
 

@@ -32,10 +32,6 @@ World::World(int width, int height, std::vector<Entity> entities)
 
 const std::vector<Entity>& World::entities() const { return entities_; }
 
-int World::width() const { return width_; }
-
-int World::height() const { return height_; }
-
 // Advances the current world by one timestep.
 void World::step_forward() {
     // Creates another cell vector with each element on the board, and checks for each cell that is currently occupied.

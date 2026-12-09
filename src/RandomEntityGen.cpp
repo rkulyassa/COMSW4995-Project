@@ -37,7 +37,7 @@ std::vector<Entity> RandomEntityGen::gen(int count) const {
     std::vector<bool> occupied(cell_count());
     
     // Could be simplified greatly.
-    for (int i = 0; i < count; ++i) {
+    for (int i = 0; i < count; i++) {
         int pos;
         do {
             pos = rand_index();
