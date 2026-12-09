@@ -1,3 +1,4 @@
+/**
 #include "RandomEntityGen.h"
 #include "Rand_int.h"
 #include "Rules.h"
@@ -67,3 +68,4 @@ std::vector<Entity> RandomEntityGen::gen(int count) const {
 // Duplicated from world, need to change and clean up.
 std::size_t RandomEntityGen::cell_count() const { return static_cast<std::size_t>(width_) * height_; }
 
+*/

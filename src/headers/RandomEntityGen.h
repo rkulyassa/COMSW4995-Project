@@ -1,3 +1,4 @@
+/**
 #ifndef RANDOM_ENTITY_GEN_H
 #define RANDOM_ENTITY_GEN_H
 
@@ -30,3 +31,5 @@ class RandomEntityGen
 };
 
 #endif
+
+*/

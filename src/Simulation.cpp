@@ -5,7 +5,7 @@
 #include<fstream>
 #include <cstddef>
 
-Simulation::Simulation(int ticks, World world):ticks_(ticks), world_(world) {
+Simulation::Simulation(int ticks, Map world) : ticks_(ticks), world_(std::move(world)) {
     // Need to add error checking for invariants.
 }
 
@@ -24,7 +24,11 @@ void Simulation::run(Trace& t)
         t.step_info(tick);
 
         bool first_entity = true;
-        for (const auto& [id, state, rule] : world_.entities()) {
+        for (std::size_t i = 0; i < world_.total_entities(); ++i) {
+            const Entity& entity = world_.entity_index(i);
+            const auto id = entity.id();
+            const auto& state = entity.state();
+
             const auto [x, y] = state.position;
             const char heading = directions[static_cast<std::size_t>(state.direction)];
 

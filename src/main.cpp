@@ -2,7 +2,11 @@
 #include <cstddef>
 #include <fstream>
 #include <iostream>
+#include <memory>
+#include <vector>
+#include <utility>
 
+#include "Animal.h"
 #include "Rules.h"
 #include "World.h"
 #include "EntityState.h"
@@ -26,13 +30,31 @@ int main(int argc, char* argv[]) {
     // constexpr int seed = 999;
     // Rand_int rand_width {3, 50};
     // Rand_int rand_height {3, 50};
+
+
+    std::vector<std::unique_ptr<Entity>> entities;
+
+    entities.push_back(std::make_unique<Animal>(
+        1, EntityState{{0, 1}, east}, Straight{}
+    ));
+
+    entities.push_back(std::make_unique<Animal>(
+        2, EntityState{{2, 1}, west}, TurnWhenBlocked{}
+    ));
+
+    entities.push_back(std::make_unique<Animal>(
+        3, EntityState{{0, 0}, east}, Dummy{}
+    ));
+
+    Map world(width, height, std::move(entities));
     
-    World world(width, height, {{1, {{0, 1}, east}, Straight{}},
+    /**
+    Map world(width, height, {{1, {{0, 1}, east}, Straight{}},
                                 {2, {{2, 1}, west}, TurnWhenBlocked{}},
                                 {3, {{0, 0}, east}, Dummy{}}});
+    */
 
-    
-    Simulation sim1(ticks, world);
+    Simulation sim1(ticks, std::move(world));
 
     try {
         Trace trace(trace_path);
