@@ -3,9 +3,7 @@
 
 #include<fstream>
 
-Simulation::Simulation(int ticks, World world) : ticks_(ticks), world_(std::move(world)) {
-    // Need to add error checking for invariants.
-}
+Simulation::Simulation(int ticks, World world) : ticks_(ticks), world_(std::move(world)) {}
 
 void Simulation::run(Trace* trace)
 {

@@ -73,7 +73,7 @@ void World::step_forward() {
             return position.x == target.x && position.y == target.y;
         });
 
-        // if an occupant was found, delete it
+        // if an occupant was found and should be eaten, delete it
         if (occupant != entities_.end()) {
             if (!entity->can_eat(**occupant)) {
                 if ((*occupant)->can_eat(*entity)) entity.reset();

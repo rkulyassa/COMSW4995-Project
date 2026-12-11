@@ -7,8 +7,6 @@
 
 #include "Entity.h"
 
-// 20% of the size of the height and width of the entities
-// For now keep count and fix the world invariant too if needed.
 class RandomEntityGen
 {
     public:
@@ -23,9 +21,4 @@ class RandomEntityGen
     unsigned seed_;
 
     std::size_t cell_count() const;
-
-    // std::size_t cell_index(Position p) const;
-
-    // Random generators could be member variables if needed to generate different arrangements of 
-    // the same size seed wise. Unknown atp.
 };
