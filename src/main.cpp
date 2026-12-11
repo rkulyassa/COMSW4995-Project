@@ -67,7 +67,9 @@ int main(int argc, char* argv[]) {
 
     const auto start = std::chrono::steady_clock::now();
     try {
+        // use std::random_device if seed isn't supplied by the user
         const unsigned seed = argc == 8 ? static_cast<unsigned>(seed_arg) : std::random_device{}();
+
         RandomEntityGen generator(width, height, seed);
         auto entities = generator.gen(entity_count);
         World world(width, height, std::move(entities), seed);
