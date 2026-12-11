@@ -1,4 +1,4 @@
-/**
+
 #ifndef RANDOM_ENTITY_GEN_H
 #define RANDOM_ENTITY_GEN_H
 
@@ -13,9 +13,10 @@
 class RandomEntityGen
 {
     public:
+    using  Entities = std::vector<std::unique_ptr<Entity>>;
     RandomEntityGen(int width, int height, int seed);
 
-    std::vector<Entity> gen(int count) const;
+    Entities gen(int count) const;
 
     private:
     int width_;
@@ -31,5 +32,3 @@ class RandomEntityGen
 };
 
 #endif
-
-*/

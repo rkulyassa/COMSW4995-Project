@@ -1,6 +1,6 @@
 CXX = c++
 CXXFLAGS ?= -O2
-TRACE_FILE ?= sim.trace
+TRACE ?= trace.sim
 
 DIRS := src src/headers src/entities src/entities/animals
 SOURCES := $(wildcard $(addsuffix /*.cpp,$(DIRS)))

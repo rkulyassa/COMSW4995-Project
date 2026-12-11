@@ -13,6 +13,9 @@
 #include "Rand_int.h"
 #include "Simulation.h"
 #include "Trace.h"
+#include "RandomEntityGen.h"
+
+using Entities = RandomEntityGen::Entities;
 
 int main(int argc, char* argv[]) {
     if (argc > 2) {
@@ -23,17 +26,19 @@ int main(int argc, char* argv[]) {
 
     using enum Direction;
 
-    constexpr int width = 5;
-    constexpr int height = 3;
-    constexpr int num_ticks = 10;
+    constexpr int width = 10;
+    constexpr int height = 10;
+    constexpr int ticks = 20;
     // Random sizes, not needed for right now.
     // constexpr int seed = 999;
     // Rand_int rand_width {3, 50};
     // Rand_int rand_height {3, 50};
 
 
-    std::vector<std::unique_ptr<Entity>> entities;
-
+    Entities entities;
+    RandomEntityGen entity_gen(width, height, 7);
+    entities = entity_gen.gen(10);
+/**
     entities.push_back(std::make_unique<Animal>(
         1, EntityState{{0, 1}, east}, Straight{}
     ));
@@ -45,8 +50,14 @@ int main(int argc, char* argv[]) {
     entities.push_back(std::make_unique<Animal>(
         3, EntityState{{0, 0}, east}, Dummy{}
     ));
-
-    World world(width, height, std::move(entities));
+*/
+    Map world(width, height, std::move(entities));
+    
+    /**
+    Map world(width, height, {{1, {{0, 1}, east}, Straight{}},
+                                {2, {{2, 1}, west}, TurnWhenBlocked{}},
+                                {3, {{0, 0}, east}, Dummy{}}});
+    */
 
     Simulation sim1(num_ticks, std::move(world));
 
