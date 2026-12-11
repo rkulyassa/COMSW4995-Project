@@ -4,13 +4,15 @@
 #include <fstream>
 #include <iostream>
 
+class World;
+
 class Trace {
 public:
     Trace(const char* trace_path);
 
     void close();
 
-    void info(int width, int height);
+    void info(const World& world);
 
     void step_info(int tick);
 

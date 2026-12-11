@@ -35,9 +35,7 @@ World::World(int width, int height, std::vector<std::unique_ptr<Entity>> entitie
     }
 }
 
-std::size_t World::total_entities() const { return entities_.size(); }
-
-const Entity& World::entity_index(std::size_t index) const { return *entities_.at(index); }
+const std::vector<std::unique_ptr<Entity>>& World::entities() const { return entities_; }
 
 int World::width() const { return width_; }
 

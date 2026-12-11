@@ -1,4 +1,8 @@
 #include "Trace.h"
+#include "Carnivore.h"
+#include "Herbivore.h"
+#include "Plant.h"
+#include "World.h"
 
 #include <stdexcept>
 #include <format>
@@ -19,9 +23,23 @@ void Trace::close() {
     }
 }
 
-void Trace::info(int width, int height) {
-    output_ << "{\n  \"width\": " << width
-    << ",\n  \"height\": " << height << ",\n  \"frames\": [\n";
+static const char* species_of(const Entity& entity) {
+    if (dynamic_cast<const Carnivore*>(&entity)) return "carnivore";
+    if (dynamic_cast<const Herbivore*>(&entity)) return "herbivore";
+    if (dynamic_cast<const Plant*>(&entity)) return "plant";
+    return "unknown";
+}
+
+void Trace::info(const World& world) {
+    output_ << "{\n  \"width\": " << world.width()
+            << ",\n  \"height\": " << world.height() << ",\n  \"species\": {";
+    bool first_entity = true;
+    for (const auto& entity : world.entities()) {
+        output_ << (first_entity ? "" : ", ") << "\"" << entity->id() << "\": \""
+                << species_of(*entity) << "\"";
+        first_entity = false;
+    }
+    output_ << "},\n  \"frames\": [\n";
 }
 
 void Trace::step_info(int tick) {

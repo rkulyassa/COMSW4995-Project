@@ -2,7 +2,6 @@
 #include "Trace.h"
 
 #include<fstream>
-#include <cstddef>
 
 Simulation::Simulation(int ticks, World world) : ticks_(ticks), world_(std::move(world)) {
     // Need to add error checking for invariants.
@@ -11,7 +10,7 @@ Simulation::Simulation(int ticks, World world) : ticks_(ticks), world_(std::move
 void Simulation::run(Trace& t)
 {
     // log initial meta info
-    t.info(world_.width(), world_.height());
+    t.info(world_);
     
     // main sim loop
     for (int tick = 0; tick <= ticks_; ++tick) {
@@ -25,10 +24,9 @@ void Simulation::run(Trace& t)
 
         // log info for each entity
         bool first_entity = true;
-        for (std::size_t i = 0; i < world_.total_entities(); ++i) {
-            const Entity& entity = world_.entity_index(i);
-            const auto id = entity.id();
-            const auto [x, y] = entity.position();
+        for (const auto& entity : world_.entities()) {
+            const auto id = entity->id();
+            const auto [x, y] = entity->position();
 
             t.loop_info(first_entity, id, x, y);
 

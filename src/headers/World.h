@@ -2,7 +2,6 @@
 #define WORLD_H
 
 #include <vector>
-#include <cstddef>
 #include <memory>
 #include <random>
 
@@ -12,9 +11,7 @@ class World {
 public:
     World(int width, int height, std::vector<std::unique_ptr<Entity>> entities, unsigned seed = 0);
 
-    std::size_t total_entities() const;
-
-    const Entity& entity_index(std::size_t index) const;
+    const std::vector<std::unique_ptr<Entity>>& entities() const;
 
     int width() const;
 
