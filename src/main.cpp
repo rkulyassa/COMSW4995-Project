@@ -28,7 +28,7 @@ int main(int argc, char* argv[]) {
 
     constexpr int width = 10;
     constexpr int height = 10;
-    constexpr int ticks = 20;
+    constexpr int num_ticks = 20;
     // Random sizes, not needed for right now.
     // constexpr int seed = 999;
     // Rand_int rand_width {3, 50};
@@ -51,7 +51,7 @@ int main(int argc, char* argv[]) {
         3, EntityState{{0, 0}, east}, Dummy{}
     ));
 */
-    Map world(width, height, std::move(entities));
+    World world(width, height, std::move(entities));
     
     /**
     Map world(width, height, {{1, {{0, 1}, east}, Straight{}},
