@@ -1,5 +1,4 @@
-#ifndef RAND_INT_H
-#define RAND_INT_H
+#pragma once
 
 #include <random>
 
@@ -14,5 +13,3 @@ class Rand_int
         std::default_random_engine re;
         std::uniform_int_distribution<> dist;
 };
-
-#endif

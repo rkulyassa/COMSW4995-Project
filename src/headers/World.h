@@ -1,5 +1,4 @@
-#ifndef WORLD_H
-#define WORLD_H
+#pragma once
 
 #include <vector>
 #include <memory>
@@ -27,5 +26,3 @@ private:
     int height_;
     std::vector<std::unique_ptr<Entity>> entities_;
 };
-
-#endif

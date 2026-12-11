@@ -1,5 +1,4 @@
-#ifndef TRACE_H
-#define TRACE_H
+#pragma once
 
 #include <fstream>
 #include <iostream>
@@ -27,5 +26,3 @@ private:
     const char* trace_path_;
     std::ofstream output_;
 };
-
-#endif

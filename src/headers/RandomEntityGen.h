@@ -1,6 +1,5 @@
 
-#ifndef RANDOM_ENTITY_GEN_H
-#define RANDOM_ENTITY_GEN_H
+#pragma once
 
 #include <vector>
 #include <memory>
@@ -30,5 +29,3 @@ class RandomEntityGen
     // Random generators could be member variables if needed to generate different arrangements of 
     // the same size seed wise. Unknown atp.
 };
-
-#endif

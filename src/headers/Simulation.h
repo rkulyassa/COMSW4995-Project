@@ -1,5 +1,4 @@
-#ifndef SIMULATION_H
-#define SIMULATION_H
+#pragma once
 
 #include "World.h"
 #include "Trace.h"
@@ -17,7 +16,5 @@ private:
     int ticks_;
     World world_;
 };
-
-#endif
 
 

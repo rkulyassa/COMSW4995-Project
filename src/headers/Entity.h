@@ -1,5 +1,4 @@
-#ifndef ENTITY_H
-#define ENTITY_H
+#pragma once
 
 struct Position {
     int x;
@@ -26,5 +25,3 @@ public:
         int id_;
         Position position_;
 };
-
-#endif
