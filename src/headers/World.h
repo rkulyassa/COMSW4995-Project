@@ -1,26 +1,23 @@
-#ifndef MAP_H
-#define MAP_H
+#ifndef WORLD_H
+#define WORLD_H
 
 #include <vector>
 #include <cstddef>
 #include <memory>
 
-#include "World.h"
 #include "Entity.h"
 
-class Map : public World {
+class World {
 public:
-    Map(int width, int height, std::vector<std::unique_ptr<Entity>> entities);
-
-    const std::vector<std::unique_ptr<Entity>>& entities() const;
+    World(int width, int height, std::vector<std::unique_ptr<Entity>> entities);
 
     std::size_t total_entities() const;
 
     const Entity& entity_index(std::size_t index) const;
 
-    int width() const override;
+    int width() const;
 
-    int height() const override;
+    int height() const;
 
     void step_forward();
 
