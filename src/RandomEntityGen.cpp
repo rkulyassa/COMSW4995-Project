@@ -1,9 +1,9 @@
 #include "RandomEntityGen.h"
 #include "Rand_int.h"
-#include "Rules.h"
-#include "EntityState.h"
 #include "Entity.h"
-#include "Animal.h"
+#include "Carnivore.h"
+#include "Herbivore.h"
+#include "Plant.h"
 
 #include <vector>
 #include <cstddef>
@@ -25,12 +25,10 @@ RandomEntityGen::Entities RandomEntityGen::gen(int count) const {
 
     // Might need to error check if size_t to int is too large of a conversion.
     Rand_int rand_index {0, static_cast<int>(cell_count() - 1)};
-    Rand_int rand_direction {0,3};
-    Rand_int rand_rule {0,2};
+    Rand_int rand_species {0,2};
 
     rand_index.seed(seed_);
-    rand_direction.seed(seed_ + 1);
-    rand_rule.seed(seed_ + 2);
+    rand_species.seed(seed_ + 2);
 
     RandomEntityGen::Entities entities;
 
@@ -46,21 +44,14 @@ RandomEntityGen::Entities RandomEntityGen::gen(int count) const {
 
         occupied[pos] = true;
 
-        Position p = {pos % width_, pos / width_};
-
-
-        Direction d = static_cast<Direction>(rand_direction());
-        EntityState es = {p, d};
-        int r = rand_rule();
-        Rule rule;
+        const Position position{pos % width_, pos / width_};
+        int r = rand_species();
         if (r == 0)
-            rule = Straight{};
+            entities.push_back(std::make_unique<Carnivore>(i + 1, position));
         else if (r == 1)
-            rule = TurnWhenBlocked{};
+            entities.push_back(std::make_unique<Herbivore>(i + 1, position));
         else
-            rule = Dummy{};
-        std::unique_ptr<Animal> current = std::make_unique<Animal>(i+1, es, rule);
-        entities.push_back(std::move(current));
+            entities.push_back(std::make_unique<Plant>(i + 1, position));
     }
     return entities;
 }

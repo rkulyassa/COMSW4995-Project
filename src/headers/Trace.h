@@ -14,7 +14,7 @@ public:
 
     void step_info(int tick);
 
-    void loop_info(bool first_entity, int id, int x, int y, char heading);
+    void loop_info(bool first_entity, int id, int x, int y);
 
     void new_line();
 

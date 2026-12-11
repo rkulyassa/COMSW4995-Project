@@ -1,7 +1,6 @@
 #include "Simulation.h"
 #include "Trace.h"
 
-#include <array>
 #include<fstream>
 #include <cstddef>
 
@@ -11,11 +10,12 @@ Simulation::Simulation(int ticks, World world) : ticks_(ticks), world_(std::move
 
 void Simulation::run(Trace& t)
 {
+    // log initial meta info
     t.info(world_.width(), world_.height());
     
-    // Array directions.
-    constexpr std::array directions{'N', 'E', 'S', 'W'};
+    // main sim loop
     for (int tick = 0; tick <= ticks_; ++tick) {
+        // step the world
         if (tick > 0) {
             world_.step_forward();
             t.new_line();
@@ -23,16 +23,14 @@ void Simulation::run(Trace& t)
 
         t.step_info(tick);
 
+        // log info for each entity
         bool first_entity = true;
         for (std::size_t i = 0; i < world_.total_entities(); ++i) {
             const Entity& entity = world_.entity_index(i);
             const auto id = entity.id();
-            const auto& state = entity.state();
+            const auto [x, y] = entity.position();
 
-            const auto [x, y] = state.position;
-            const char heading = directions[static_cast<std::size_t>(state.direction)];
-
-            t.loop_info(first_entity, id, x, y, heading);
+            t.loop_info(first_entity, id, x, y);
 
             first_entity = false;
         }

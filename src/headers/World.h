@@ -4,12 +4,13 @@
 #include <vector>
 #include <cstddef>
 #include <memory>
+#include <random>
 
 #include "Entity.h"
 
 class World {
 public:
-    World(int width, int height, std::vector<std::unique_ptr<Entity>> entities);
+    World(int width, int height, std::vector<std::unique_ptr<Entity>> entities, unsigned seed = 0);
 
     std::size_t total_entities() const;
 
@@ -22,13 +23,9 @@ public:
     void step_forward();
 
 private:
-    // Nested enum class.
-    enum class Cell { empty, occupied, claimed };
-
     bool in_bounds(Position p) const;
-    std::size_t cell_count() const;
-    std::size_t cell_index(Position p) const;
 
+    std::mt19937 random_;
     int width_;
     int height_;
     std::vector<std::unique_ptr<Entity>> entities_;

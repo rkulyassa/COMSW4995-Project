@@ -3,10 +3,10 @@
 #define RANDOM_ENTITY_GEN_H
 
 #include <vector>
+#include <memory>
 #include <cstddef>
 
 #include "Entity.h"
-#include "EntityState.h"
 
 // 20% of the size of the height and width of the entities
 // For now keep count and fix the world invariant too if needed.

@@ -20,17 +20,17 @@ void Trace::close() {
 }
 
 void Trace::info(int width, int height) {
-    output_ << "{\n  \"version\": 2,\n  \"width\": " << width
+    output_ << "{\n  \"width\": " << width
     << ",\n  \"height\": " << height << ",\n  \"frames\": [\n";
 }
 
 void Trace::step_info(int tick) {
-    output_ << "    {\"phase\": \"Forward\", \"tick\": " << tick << ", \"entities\": [";
+    output_ << "    {\"tick\": " << tick << ", \"entities\": [";
 }
 
-void Trace::loop_info(bool first_entity, int id, int x, int y, char heading) {
+void Trace::loop_info(bool first_entity, int id, int x, int y) {
     output_ << (first_entity ? "" : ", ") << "{\"id\": " << id << ", \"x\": " << x
-    << ", \"y\": " << y << ", \"heading\": \"" << heading << "\"}";
+    << ", \"y\": " << y << "}";
 }
 
 void Trace::new_line() {
