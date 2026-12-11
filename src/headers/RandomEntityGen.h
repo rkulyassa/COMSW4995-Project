@@ -14,14 +14,14 @@ class RandomEntityGen
 {
     public:
     using  Entities = std::vector<std::unique_ptr<Entity>>;
-    RandomEntityGen(int width, int height, int seed);
+    RandomEntityGen(int width, int height, unsigned seed);
 
     Entities gen(int count) const;
 
     private:
     int width_;
     int height_;
-    int seed_;
+    unsigned seed_;
 
     std::size_t cell_count() const;
 

@@ -11,7 +11,7 @@ class Simulation {
 public:
     Simulation(int ticks, World world);
 
-    void run(Trace& t);
+    void run(Trace* trace);
 
 private:
     int ticks_;

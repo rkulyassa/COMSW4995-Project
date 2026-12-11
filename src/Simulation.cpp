@@ -7,20 +7,19 @@ Simulation::Simulation(int ticks, World world) : ticks_(ticks), world_(std::move
     // Need to add error checking for invariants.
 }
 
-void Simulation::run(Trace& t)
+void Simulation::run(Trace* trace)
 {
     // log initial meta info
-    t.info(world_);
+    if (trace) trace->info(world_);
     
     // main sim loop
     for (int tick = 0; tick <= ticks_; ++tick) {
         // step the world
-        if (tick > 0) {
-            world_.step_forward();
-            t.new_line();
-        }
+        if (tick > 0) world_.step_forward();
+        if (!trace) continue;
 
-        t.step_info(tick);
+        if (tick > 0) trace->new_line();
+        trace->step_info(tick);
 
         // log info for each entity
         bool first_entity = true;
@@ -28,12 +27,12 @@ void Simulation::run(Trace& t)
             const auto id = entity->id();
             const auto [x, y] = entity->position();
 
-            t.loop_info(first_entity, id, x, y);
+            trace->loop_info(first_entity, id, x, y);
 
             first_entity = false;
         }
-        t.end_loop_line();
+        trace->end_loop_line();
     }
-    t.end_line();
+    if (trace) trace->end_line();
 }
 

@@ -1,6 +1,5 @@
 CXX = c++
 CXXFLAGS ?= -O2
-TRACE_FILE ?= sim.trace
 
 DIRS := src src/headers src/entities
 SOURCES := $(wildcard $(addsuffix /*.cpp,$(DIRS)))
@@ -12,7 +11,7 @@ sim: $(SOURCES) $(HEADERS) Makefile
 .PHONY: run clean
 
 run: sim
-	./sim "$(TRACE_FILE)"
+	./sim "$(TRACE_FILE)" "$(ENTITY_COUNT)" "$(WIDTH)" "$(HEIGHT)" "$(NUM_TICKS)" "$(TRACING)" $(if $(SEED),"$(SEED)")
 
 clean:
 	rm -f sim
