@@ -25,7 +25,7 @@ int main(int argc, char* argv[]) {
 
     constexpr int width = 5;
     constexpr int height = 3;
-    constexpr int ticks = 10;
+    constexpr int num_ticks = 10;
     // Random sizes, not needed for right now.
     // constexpr int seed = 999;
     // Rand_int rand_width {3, 50};
@@ -46,15 +46,9 @@ int main(int argc, char* argv[]) {
         3, EntityState{{0, 0}, east}, Dummy{}
     ));
 
-    Map world(width, height, std::move(entities));
-    
-    /**
-    Map world(width, height, {{1, {{0, 1}, east}, Straight{}},
-                                {2, {{2, 1}, west}, TurnWhenBlocked{}},
-                                {3, {{0, 0}, east}, Dummy{}}});
-    */
+    World world(width, height, std::move(entities));
 
-    Simulation sim1(ticks, std::move(world));
+    Simulation sim1(num_ticks, std::move(world));
 
     try {
         Trace trace(trace_path);

@@ -1,7 +1,7 @@
 #ifndef SIMULATION_H
 #define SIMULATION_H
 
-#include "Map.h"
+#include "World.h"
 #include "Trace.h"
 
 #include <fstream>
@@ -9,13 +9,13 @@
 
 class Simulation {
 public:
-    Simulation(int ticks, Map world);
+    Simulation(int ticks, World world);
 
     void run(Trace& t);
 
 private:
     int ticks_;
-    Map world_;
+    World world_;
 };
 
 #endif

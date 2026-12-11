@@ -1,4 +1,4 @@
-#include "Map.h"
+#include "World.h"
 #include "Rules.h"
 #include "Entity.h"
 #include "EntityState.h"
@@ -11,7 +11,7 @@
 #include <vector>
 #include <ranges>
 
-Map::Map(int width, int height, std::vector<std::unique_ptr<Entity>> entities)
+World::World(int width, int height, std::vector<std::unique_ptr<Entity>> entities)
     : width_(width), height_(height), entities_(std::move(entities)) {
     if (width_ <= 0 || height_ <= 0) {
         throw std::invalid_argument("board dimensions must be positive");
@@ -32,16 +32,16 @@ Map::Map(int width, int height, std::vector<std::unique_ptr<Entity>> entities)
     // Add more invariants potentially.
 }
 
-std::size_t Map::total_entities() const { return std::ranges::size(entities_); }
+std::size_t World::total_entities() const { return std::ranges::size(entities_); }
 
-const Entity& Map::entity_index(std::size_t index) const { return *entities_.at(index); }
+const Entity& World::entity_index(std::size_t index) const { return *entities_.at(index); }
 
-int Map::width() const { return width_; }
+int World::width() const { return width_; }
 
-int Map::height() const { return height_; }
+int World::height() const { return height_; }
 
 // Advances the current world by one timestep.
-void Map::step_forward() {
+void World::step_forward() {
     // Creates another cell vector with each element on the board, and checks for each cell that is currently occupied.
     // Maybe change after.
     std::vector<Cell> cells(cell_count(), Cell::empty);
@@ -73,9 +73,9 @@ void Map::step_forward() {
 }
 
 // Takes position copy.
-bool Map::in_bounds(Position p) const {
+bool World::in_bounds(Position p) const {
     return p.x >= 0 && p.x < width_ && p.y >= 0 && p.y < height_;
 }
 
-std::size_t Map::cell_count() const { return static_cast<std::size_t>(width_) * height_; }
-std::size_t Map::cell_index(Position p) const { return static_cast<std::size_t>(p.y) * width_ + p.x; }
+std::size_t World::cell_count() const { return static_cast<std::size_t>(width_) * height_; }
+std::size_t World::cell_index(Position p) const { return static_cast<std::size_t>(p.y) * width_ + p.x; }

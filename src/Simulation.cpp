@@ -5,7 +5,7 @@
 #include<fstream>
 #include <cstddef>
 
-Simulation::Simulation(int ticks, Map world) : ticks_(ticks), world_(std::move(world)) {
+Simulation::Simulation(int ticks, World world) : ticks_(ticks), world_(std::move(world)) {
     // Need to add error checking for invariants.
 }
 
