@@ -11,8 +11,8 @@
 
 RandomEntityGen::RandomEntityGen(int width, int height, unsigned seed)
     : width_(width), height_(height), seed_(seed) {
-    if (width_ <= 2 || height_ <= 2) {
-        throw std::invalid_argument("board dimensions must be positive and greater than 2 to generate entities");
+    if (width_ <= 0 || height_ <= 0) {
+        throw std::invalid_argument("board dimensions must be positive");
     }
 }
 

@@ -48,8 +48,8 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    if (width < 3 || height < 3) {
-        std::cerr << "Width and height must each be at least 3.\n";
+    if (width == 0 || height == 0) {
+        std::cerr << "Width and height must be positive.\n";
         return 1;
     }
     if (width > INT_MAX / height) {
