@@ -1,6 +1,6 @@
 CXX = c++
 CXXFLAGS ?= -O2
-TRACE ?= run.sim
+TRACE_FILE ?= sim.trace
 
 DIRS := src src/headers src/world src/entities src/entities/animals
 SOURCES := $(wildcard $(addsuffix /*.cpp,$(DIRS)))
@@ -12,7 +12,7 @@ sim: $(SOURCES) $(HEADERS) Makefile
 .PHONY: run clean
 
 run: sim
-	./sim "$(TRACE)"
+	./sim "$(TRACE_FILE)"
 
 clean:
 	rm -f sim
