@@ -1,9 +1,9 @@
-/**
 #include "RandomEntityGen.h"
 #include "Rand_int.h"
 #include "Rules.h"
 #include "EntityState.h"
 #include "Entity.h"
+#include "Animal.h"
 
 #include <vector>
 #include <cstddef>
@@ -17,7 +17,7 @@ RandomEntityGen::RandomEntityGen(int width, int height, int seed)
 }
 
 // Could use reserve here instead but may affect performance unknown.
-std::vector<Entity> RandomEntityGen::gen(int count) const {
+RandomEntityGen::Entities RandomEntityGen::gen(int count) const {
     if (count < 0)
         throw std::invalid_argument("count must be positive");
     if (static_cast<std::size_t>(count) > cell_count())
@@ -32,7 +32,7 @@ std::vector<Entity> RandomEntityGen::gen(int count) const {
     rand_direction.seed(seed_ + 1);
     rand_rule.seed(seed_ + 2);
 
-    std::vector<Entity> entities;
+    RandomEntityGen::Entities entities;
 
     // Potentially need to streamline this.
     std::vector<bool> occupied(cell_count());
@@ -59,13 +59,11 @@ std::vector<Entity> RandomEntityGen::gen(int count) const {
             rule = TurnWhenBlocked{};
         else
             rule = Dummy{};
-        Entity current = {i+1, es, rule};
-        entities.insert(entities.end(), current);
+        std::unique_ptr<Animal> current = std::make_unique<Animal>(i+1, es, rule);
+        entities.push_back(std::move(current));
     }
     return entities;
 }
 
 // Duplicated from world, need to change and clean up.
 std::size_t RandomEntityGen::cell_count() const { return static_cast<std::size_t>(width_) * height_; }
-
-*/
