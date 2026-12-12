@@ -9,12 +9,13 @@
   main { max-width: 50rem; padding: 2rem 1rem; margin: auto; }
   h1 { margin: 0 0 1rem; font-size: 1.7rem; }
   label, .controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-  input, button, select { font: inherit; }
+  input, button { font: inherit; }
   input[type="file"] { max-width: 100%; }
-  button, select {
+  button, #speed {
     padding: .4rem .65rem; border: 1px solid #526074; border-radius: .35rem;
     background: #243245; color: inherit;
   }
+  #speed { width: 6rem; }
   button:enabled { cursor: pointer; }
   fieldset { padding: 0; margin: .75rem 0 0; border: 0; min-width: 0; }
   canvas { display: block; width: 100%; background: #17222f; border-radius: .5rem; }
@@ -27,25 +28,31 @@
   .rules ul { padding-left: 1.25rem; }
   .rules li + li { margin-top: .35rem; }
   .rules strong { color: #edf3fb; }
+  .legend { display: flex; flex-wrap: wrap; gap: 1rem; margin: .75rem 0; color: #b9c8d9; }
+  .legend span { display: inline-flex; gap: .4rem; align-items: center; }
+  .swatch { width: .8rem; height: .8rem; display: inline-block; }
+  .swatch.carnivore { background: #ff8178; border-radius: 50%; }
+  .swatch.herbivore { background: #79d7a5; }
+  .swatch.plant { background: #f2cb68; transform: rotate(45deg) scale(.8); }
 </style>
 <main>
   <h1>Simulation trace viewer</h1>
   <label>Trace file <input id="file" type="file" accept=".trace,.sim,.json,application/json"></label>
   <p id="status" role="status">Choose a .trace file to begin.</p>
   <canvas id="board" width="1000" height="560" role="img" aria-label="Simulation board"></canvas>
+  <div class="legend" aria-label="Entity types">
+    <span><i class="swatch carnivore"></i>Carnivore</span>
+    <span><i class="swatch herbivore"></i>Herbivore</span>
+    <span><i class="swatch plant"></i>Plant</span>
+  </div>
   <fieldset id="playback" aria-label="Playback" disabled>
     <input id="position" type="range" min="0" max="0" value="0" aria-label="Frame">
     <div class="controls">
       <button id="previous" type="button">Previous</button>
       <button id="play" type="button">Play</button>
       <button id="next" type="button">Next</button>
-      <label>Speed
-        <select id="speed">
-          <option value="1">1 frame/s</option>
-          <option value="2" selected>2 frames/s</option>
-          <option value="4">4 frames/s</option>
-          <option value="8">8 frames/s</option>
-        </select>
+      <label>Speed (ticks/s)
+        <input id="speed" type="number" inputmode="decimal" step="any" value="2">
       </label>
       <output id="frame"></output>
     </div>
@@ -53,11 +60,11 @@
   <section class="rules" aria-labelledby="rules-title">
     <h2 id="rules-title">Demo entity rules</h2>
     <ul>
-      <li><strong>Entity 1 · Straight.</strong> Moves one cell forward if it is free. Otherwise, it waits.</li>
-      <li><strong>Entity 2 · Turn when blocked.</strong> Moves one cell forward if it is free. If it faces a wall or an occupied cell, it turns 90° clockwise in place.</li>
-      <li><strong>Entity 3 · Dummy.</strong> Stays in its starting cell and keeps its heading. It occupies its cell like any other entity.</li>
+      <li><strong>Carnivore.</strong> Moves randomly and eats herbivores.</li>
+      <li><strong>Herbivore.</strong> Moves randomly and eats plants.</li>
+      <li><strong>Plant.</strong> Stays in place until eaten.</li>
     </ul>
-    <p>Tick 0 is the starting state. All entities check which cells are occupied at the start of each tick. If several try to enter the same free cell, the lowest ID wins. The others keep their positions and headings.</p>
+    <p>Each tick, animals act in ID order and pick a random neighboring cell inside the board. On contact the predator eats its prey, whichever one moved. Other occupied cells block movement.</p>
   </section>
 </main>
 <script>
@@ -73,48 +80,173 @@
   const next = byId('next');
   const speed = byId('speed');
   const frameLabel = byId('frame');
-  const headings = { E: 0, S: 1, W: 2, N: 3 };
-  const colors = ['#61d5bf', '#ffc47b', '#c9b5ff', '#91cbff', '#ff9fac'];
+  const entityTypes = {
+    carnivore: { name: 'Carnivore', color: '#ff8178', shape: 'circle' },
+    herbivore: { name: 'Herbivore', color: '#79d7a5', shape: 'square' },
+    plant: { name: 'Plant', color: '#f2cb68', shape: 'diamond' }
+  };
+  const unknownType = { name: 'Entity', color: '#b9c8d9', shape: 'circle' };
+
+  function typeFor(id) {
+    const species = trace.species?.[id];
+    return Object.hasOwn(entityTypes, species) ? entityTypes[species] : unknownType;
+  }
 
   let trace;
   let playhead = 0;
   let shownFrame;
   let animation;
+  let transition;
+  let ticksPerSecond = speed.valueAsNumber;
+
+  const cellKey = (x, y) => `${x},${y}`;
+  const distanceBetween = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+  const clamp = value => Math.max(0, Math.min(1, value));
+
+  function lowerBound(length, precedesTarget) {
+    let left = 0;
+    let right = length;
+    while (left < right) {
+      const middle = left + Math.floor((right - left) / 2);
+      if (precedesTarget(middle)) left = middle + 1;
+      else right = middle;
+    }
+    return left;
+  }
 
   function parseTrace(source) {
     const data = JSON.parse(source);
-    if (data?.version !== 1 && data?.version !== 2) {
-      throw new Error('Expected trace version 1 or 2.');
-    }
-    const entityField = data.version === 1 ? 'tokens' : 'entities';
     const { width, height, frames } = data;
     const integer = Number.isSafeInteger;
     if (!integer(width) || !integer(height) || width < 1 || height < 1 ||
         !Array.isArray(frames) || frames.length === 0) {
       throw new Error('A trace needs positive board dimensions and at least one frame.');
     }
+    let previousIds = new Set();
+    let previousTick = 0;
     for (const [i, frame] of frames.entries()) {
-      const entities = frame?.[entityField];
-      if (!integer(frame?.tick) || frame.tick < 0 || typeof frame.phase !== 'string' ||
-          !Array.isArray(entities)) {
+      const entities = frame?.entities;
+      if (!integer(frame?.tick) || frame.tick < previousTick || !Array.isArray(entities)) {
         throw new Error(`Invalid frame ${i + 1}.`);
       }
       const ids = new Set();
       const cells = new Set();
       for (const entity of entities) {
-        const { id, x, y, heading } = entity ?? {};
-        const cell = `${x},${y}`;
+        const { id, x, y } = entity ?? {};
+        const cell = cellKey(x, y);
         if (!integer(id) || !integer(x) || !integer(y) || x < 0 || x >= width ||
-            y < 0 || y >= height || typeof heading !== 'string' ||
-            !Object.hasOwn(headings, heading) || ids.has(id) || cells.has(cell)) {
+            y < 0 || y >= height || ids.has(id) || cells.has(cell)) {
           throw new Error(`Invalid entity in frame ${i + 1}.`);
         }
         ids.add(id);
         cells.add(cell);
       }
-      frame.entities = entities;
+      if (Object.hasOwn(frame, 'consumptions')) {
+        const error = `Invalid consumption events in frame ${i + 1}.`;
+        if (!Array.isArray(frame.consumptions)) throw new Error(error);
+        let lastMover = -Infinity;
+        const eaten = new Set();
+        for (const event of frame.consumptions) {
+          const { consumer, prey, mover, x, y } = event ?? {};
+          if (!previousIds.has(consumer) || !previousIds.has(prey) || consumer === prey ||
+              eaten.has(consumer) || eaten.has(prey) || ids.has(prey) ||
+              (mover !== consumer && mover !== prey) || mover <= lastMover ||
+              !integer(x) || x < 0 || x >= width || !integer(y) || y < 0 || y >= height) {
+            throw new Error(error);
+          }
+          eaten.add(prey);
+          lastMover = mover;
+        }
+      }
+      previousIds = ids;
+      previousTick = frame.tick;
     }
     return data;
+  }
+
+  function inferConsumptions(entities, targets) {
+    const missing = entities.filter(entity => !targets.has(entity.id));
+    if (missing.length === 0 || !trace.species) return [];
+
+    const before = new Map(entities.map(entity => [entity.id, entity]));
+    const beforeCells = new Map(entities.map(entity => [cellKey(entity.x, entity.y), entity]));
+    const afterCells = new Map(Array.from(targets.values(), entity => [cellKey(entity.x, entity.y), entity]));
+    const events = [];
+    for (const prey of missing) {
+      const species = trace.species[prey.id];
+      const cell = cellKey(prey.x, prey.y);
+      if (species === 'plant') {
+        const consumer = afterCells.get(cell);
+        if (consumer && trace.species[consumer.id] === 'herbivore' &&
+            distanceBetween(before.get(consumer.id) ?? consumer, prey) === 1) {
+          events.push({ consumer: consumer.id, prey: prey.id, mover: consumer.id, x: prey.x, y: prey.y });
+        }
+      }
+      if (species !== 'herbivore') continue;
+
+      const possibleConsumers = new Set();
+      for (const [dx, dy] of [[0, 0], [0, -1], [1, 0], [0, 1], [-1, 0]]) {
+        const neighbor = cellKey(prey.x + dx, prey.y + dy);
+        for (const cells of [beforeCells, afterCells]) {
+          const id = cells.get(neighbor)?.id;
+          if (trace.species[id] === 'carnivore' && before.has(id) && targets.has(id)) {
+            possibleConsumers.add(id);
+          }
+        }
+      }
+
+      const candidates = [];
+      for (const consumer of possibleConsumers) {
+        const start = before.get(consumer);
+        const end = targets.get(consumer);
+        const atPreysTurn = consumer < prey.id ? end : start;
+        if (distanceBetween(atPreysTurn, prey) === 1) {
+          candidates.push({ consumer, prey: prey.id, mover: prey.id, x: atPreysTurn.x, y: atPreysTurn.y });
+        }
+
+        const distance = distanceBetween(end, prey);
+        if (distanceBetween(start, end) === 1 && (distance === 0 || (distance === 1 && prey.id < consumer))) {
+          candidates.push({ consumer, prey: prey.id, mover: consumer, x: end.x, y: end.y });
+        }
+      }
+      if (candidates.length === 1) events.push(candidates[0]);
+    }
+
+    // Each animal can initiate at most one contact on its turn.
+    const moverCounts = new Map();
+    for (const { mover } of events) moverCounts.set(mover, (moverCounts.get(mover) ?? 0) + 1);
+    return events.filter(event => moverCounts.get(event.mover) === 1).sort((a, b) => a.mover - b.mover);
+  }
+
+  function buildTransition(index) {
+    const from = trace.frames[index];
+    const to = trace.frames[index + 1];
+    const targets = new Map(to.entities.map(entity => [entity.id, entity]));
+    const events = to.consumptions ?? (to.tick === from.tick + 1 ? inferConsumptions(from.entities, targets) : []);
+    const groups = events.length + 1;
+    const destinations = new Map();
+    const fades = new Map();
+    // Split the tick at each contact so an animal can move on after eating prey.
+    const contacts = events.map((event, i) => {
+      const contact = { ...event, fadeFrom: (i + .75) / groups, fadeTo: (i + 1) / groups };
+      destinations.set(event.mover, contact);
+      destinations.set(event.prey, contact);
+      fades.set(event.prey, contact);
+      return contact;
+    });
+
+    const motions = new Map();
+    for (const entity of from.entities) {
+      const { id } = entity;
+      const group = lowerBound(events.length, i => events[i].mover < id);
+      motions.set(id, {
+        target: destinations.get(id) ?? targets.get(id) ?? entity,
+        moveFrom: group / groups,
+        moveTo: (group + (group < events.length ? .75 : 1)) / groups,
+        fade: fades.get(id) ?? (targets.has(id) ? undefined : { fadeFrom: .75, fadeTo: 1 })
+      });
+    }
+    return { index, motions, contacts };
   }
 
   function showFrame(framePosition, backwards = false) {
@@ -123,9 +255,8 @@
     const progress = playhead - index;
     const { width, height, frames } = trace;
     const { entities } = frames[index];
-    const targets = progress > 0
-      ? new Map(frames[index + 1].entities.map(entity => [entity.id, entity]))
-      : undefined;
+    if (progress > 0 && transition?.index !== index) transition = buildTransition(index);
+    const activeTransition = progress > 0 ? transition : undefined;
     const size = Math.min((board.width - 48) / width, (board.height - 48) / height);
     const left = (board.width - width * size) / 2;
     const top = (board.height - height * size) / 2;
@@ -153,28 +284,50 @@
     context.textBaseline = 'middle';
     context.font = `bold ${Math.max(12, Math.round(size * .23))}px system-ui`;
     for (const entity of entities) {
-      const { id, x, y, heading } = entity;
-      // An entity without a match stays in place until the next recorded frame.
-      const target = targets?.get(id) ?? entity;
-      const cx = left + (x + (target.x - x) * progress + .5) * size;
-      const cy = top + (y + (target.y - y) * progress + .5) * size;
-      const colorIndex = ((id - 1) % colors.length + colors.length) % colors.length;
-      context.fillStyle = colors[colorIndex];
+      const { id, x, y } = entity;
+      const motion = activeTransition?.motions.get(id);
+      const target = motion?.target ?? entity;
+      const movement = motion ? clamp((progress - motion.moveFrom) / (motion.moveTo - motion.moveFrom)) : 0;
+      const { fade } = motion ?? {};
+      const opacity = fade ? 1 - clamp((progress - fade.fadeFrom) / (fade.fadeTo - fade.fadeFrom)) : 1;
+      if (opacity === 0) continue;
+      context.globalAlpha = opacity;
+      const cx = left + (x + (target.x - x) * movement + .5) * size;
+      const cy = top + (y + (target.y - y) * movement + .5) * size;
+      const type = typeFor(id);
+      context.fillStyle = type.color;
       context.beginPath();
-      context.arc(cx, cy, Math.max(1, size * .35), 0, Math.PI * 2);
+      const radius = Math.max(1, size * .35);
+      if (type.shape === 'circle') {
+        context.arc(cx, cy, radius, 0, Math.PI * 2);
+      } else if (type.shape === 'square') {
+        context.rect(cx - radius, cy - radius, radius * 2, radius * 2);
+      } else {
+        context.moveTo(cx, cy - radius * 1.25);
+        context.lineTo(cx + radius * 1.25, cy);
+        context.lineTo(cx, cy + radius * 1.25);
+        context.lineTo(cx - radius * 1.25, cy);
+        context.closePath();
+      }
       context.fill();
       if (size >= 35) {
-        const direction = headings[heading];
-        const turn = (headings[target.heading] - direction + 6) % 4 - 2;
         context.fillStyle = '#101720';
-        context.fillText(String(id), cx - size * .13, cy, size * .28);
-        context.save();
-        context.translate(cx + size * .13, cy);
-        context.rotate((direction + turn * progress) * Math.PI / 2);
-        context.fillText('→', 0, 0);
-        context.restore();
+        context.fillText(String(id), cx, cy, size * .56);
       }
     }
+    context.globalAlpha = 1;
+    for (const { x, y, fadeFrom, fadeTo } of activeTransition?.contacts ?? []) {
+      if (progress < fadeFrom || progress >= fadeTo) continue;
+      const pulse = (progress - fadeFrom) / (fadeTo - fadeFrom);
+      context.globalAlpha = 1 - pulse;
+      context.strokeStyle = '#edf3fb';
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(left + (x + .5) * size, top + (y + .5) * size,
+        Math.max(2, size * (.46 + .15 * pulse)), 0, Math.PI * 2);
+      context.stroke();
+    }
+    context.globalAlpha = 1;
 
     previous.disabled = playhead === 0;
     next.disabled = playhead === frames.length - 1;
@@ -182,10 +335,10 @@
     const frame = frames[recordedIndex];
     if (shownFrame === frame) return;
     shownFrame = frame;
-    const { phase, tick } = frame;
-    frameLabel.textContent = `${phase} · Tick ${tick} · Frame ${recordedIndex + 1} of ${frames.length}`;
-    board.setAttribute('aria-label', `${phase}, tick ${tick}. ` + frame.entities.map(entity =>
-      `Entity ${entity.id} at (${entity.x}, ${entity.y}) heading ${entity.heading}`).join('. '));
+    const { tick } = frame;
+    frameLabel.textContent = `Tick ${tick} · Frame ${recordedIndex + 1} of ${frames.length}`;
+    board.setAttribute('aria-label', `Tick ${tick}. ` + frame.entities.map(entity =>
+      `${typeFor(entity.id).name} ${entity.id} at (${entity.x}, ${entity.y})`).join('. '));
     position.value = recordedIndex;
   }
 
@@ -195,13 +348,31 @@
     play.textContent = 'Play';
   }
 
+  function positionAtTick(tick, backwards) {
+    const { frames } = trace;
+    // On a shared tick, use the snapshot furthest in the playback direction.
+    const right = lowerBound(frames.length, i => backwards ? frames[i].tick < tick : frames[i].tick <= tick);
+    if (right === 0 || (backwards && frames[right]?.tick === tick)) return right;
+    if (right === frames.length) return right - 1;
+    const left = right - 1;
+    return left + (tick - frames[left].tick) / (frames[right].tick - frames[left].tick);
+  }
+
   function animateTo(target) {
     pause();
-    const startPosition = playhead;
-    const distance = target - startPosition;
-    if (distance === 0) return;
+    if (target === playhead) return;
+    const { frames } = trace;
+    const index = Math.floor(playhead);
+    const startTick = frames[index].tick +
+      (playhead - index) * ((frames[index + 1]?.tick ?? frames[index].tick) - frames[index].tick);
+    const distance = frames[target].tick - startTick;
+    if (distance === 0) {
+      showFrame(target);
+      return;
+    }
     play.textContent = 'Pause';
-    const duration = Math.abs(distance) * 1000 / Number(speed.value);
+    const backwards = distance < 0;
+    const duration = Math.abs(distance) * 1000 / ticksPerSecond;
     let startTime;
     function animate(now) {
       startTime ??= now;
@@ -211,7 +382,10 @@
         pause();
         return;
       }
-      showFrame(startPosition + distance * progress, distance < 0);
+      if (progress > 0) {
+        const framePosition = positionAtTick(startTick + distance * progress, backwards);
+        showFrame(backwards ? Math.max(target, framePosition) : Math.min(target, framePosition), backwards);
+      }
       animation.request = requestAnimationFrame(animate);
     }
     animation = { target, request: requestAnimationFrame(animate) };
@@ -234,6 +408,7 @@
       const loaded = parseTrace(await selected.text());
       if (file.files[0] !== selected) return;
       trace = loaded;
+      transition = undefined;
       playback.disabled = false;
       play.disabled = trace.frames.length === 1;
       position.max = trace.frames.length - 1;
@@ -254,8 +429,12 @@
   previous.addEventListener('click', () => animateTo(Math.ceil(playhead) - 1));
   next.addEventListener('click', () => animateTo(Math.floor(playhead) + 1));
   position.addEventListener('input', () => { pause(); showFrame(Number(position.value)); });
-  speed.addEventListener('change', () => {
+  speed.addEventListener('input', () => {
+    const value = speed.valueAsNumber;
+    if (!Number.isFinite(value) || value <= 0 || value === ticksPerSecond) return;
+    ticksPerSecond = value;
     if (animation) animateTo(animation.target);
   });
+  speed.addEventListener('blur', () => { speed.value = ticksPerSecond; });
 </script>
 </html>
