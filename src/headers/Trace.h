@@ -2,8 +2,10 @@
 
 #include <fstream>
 #include <iostream>
+#include <vector>
 
 class World;
+struct Consumption;
 
 class Trace {
 public:
@@ -19,7 +21,7 @@ public:
 
     void new_line();
 
-    void end_loop_line();
+    void end_loop_line(const std::vector<Consumption>& consumptions);
 
     void end_line();
 private:

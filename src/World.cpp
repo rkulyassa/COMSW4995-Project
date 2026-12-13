@@ -42,7 +42,7 @@ int World::width() const { return width_; }
 int World::height() const { return height_; }
 
 // Advances the current world by one timestep/tick.
-void World::step_forward() {
+void World::step_forward(std::vector<Consumption>* consumptions) {
     // process all entities in order of ID
     for (auto& entity : entities_) {
         // skip static entities
@@ -76,8 +76,16 @@ void World::step_forward() {
         // if an occupant was found and should be eaten, delete it
         if (occupant != entities_.end()) {
             if (!entity->can_eat(**occupant)) {
-                if ((*occupant)->can_eat(*entity)) entity.reset();
+                if ((*occupant)->can_eat(*entity)) {
+                    if (consumptions) {
+                        consumptions->push_back({(*occupant)->id(), entity->id(), entity->id(), target});
+                    }
+                    entity.reset();
+                }
                 continue;
+            }
+            if (consumptions) {
+                consumptions->push_back({entity->id(), (*occupant)->id(), entity->id(), target});
             }
             occupant->reset();
         }

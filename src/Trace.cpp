@@ -55,7 +55,15 @@ void Trace::new_line() {
     output_ << ",\n";
 }
 
-void Trace::end_loop_line() {
+void Trace::end_loop_line(const std::vector<Consumption>& consumptions) {
+    output_ << "], \"consumptions\": [";
+    bool first = true;
+    for (const auto& event : consumptions) {
+        output_ << (first ? "" : ", ") << "{\"consumer\": " << event.consumer
+                << ", \"prey\": " << event.prey << ", \"mover\": " << event.mover
+                << ", \"x\": " << event.position.x << ", \"y\": " << event.position.y << "}";
+        first = false;
+    }
     output_ << "]}";
 }
 

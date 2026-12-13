@@ -6,6 +6,13 @@
 
 #include "Entity.h"
 
+struct Consumption {
+    int consumer;
+    int prey;
+    int mover;
+    Position position;
+};
+
 class World {
 public:
     World(int width, int height, std::vector<std::unique_ptr<Entity>> entities, unsigned seed = 0);
@@ -16,7 +23,7 @@ public:
 
     int height() const;
 
-    void step_forward();
+    void step_forward(std::vector<Consumption>* consumptions = nullptr);
 
 private:
     bool in_bounds(Position p) const;

@@ -48,6 +48,10 @@ The JSON trace file that is outputted includes:
 - species/entity type and ID
 - entity positions per tick
 
+## Visualize a trace
+
+Run the simulation with tracing enabled, then open [viewer.html](viewer.html) in your browser. Select the generated `.trace` file under **Trace file**, then click **Play** or use the slider to jump to a specific tick.
+
 ## Latency benchmarks/tests
 
 - Run `./tests/benchmark.sh` for the suite, or an individual test, for example `./tests/world_size.sh`.

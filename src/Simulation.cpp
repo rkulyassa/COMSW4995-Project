@@ -1,7 +1,7 @@
 #include "Simulation.h"
 #include "Trace.h"
 
-#include<fstream>
+#include <vector>
 
 Simulation::Simulation(int ticks, World world) : ticks_(ticks), world_(std::move(world)) {}
 
@@ -9,11 +9,13 @@ void Simulation::run(Trace* trace)
 {
     // log initial meta info
     if (trace) trace->info(world_);
+    std::vector<Consumption> consumptions;
     
     // main sim loop
     for (int tick = 0; tick <= ticks_; ++tick) {
         // step the world
-        if (tick > 0) world_.step_forward();
+        consumptions.clear();
+        if (tick > 0) world_.step_forward(trace ? &consumptions : nullptr);
         if (!trace) continue;
 
         if (tick > 0) trace->new_line();
@@ -29,7 +31,7 @@ void Simulation::run(Trace* trace)
 
             first_entity = false;
         }
-        trace->end_loop_line();
+        trace->end_loop_line(consumptions);
     }
     if (trace) trace->end_line();
 }
